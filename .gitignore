@@ -1,0 +1,20 @@
+# Credenciales y configuración privada
+.env
+.env.*
+.clasprc.json
+.clasp.json
+
+# Bases de datos y respaldos
+*.csv
+*.xlsx
+*.xls
+*.zip
+backups/
+credentials/
+
+# Dependencias
+node_modules/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
