@@ -203,8 +203,23 @@ function pageState_(s,request){
  let names=Object.fromEntries(s.users.map(x=>[x.id,x.nombre]));s.names=names;
  s.metrics={};for(let x of s.entries)s.metrics[x.estado]=(s.metrics[x.estado]||0)+1;
  let specs={people:['users',s.users.filter(x=>x.rol==='worker').sort((a,b)=>a.nombre.localeCompare(b.nombre))],codes:['users',s.users.filter(x=>x.rol==='worker')],sessions:['journeys',s.journeys],testJourneys:['journeys',s.journeys.slice().reverse()],entries:['entries',s.entries.slice().sort((a,b)=>(a.orden||999999)-(b.orden||999999))],reservations:['entries',s.entries.slice().sort((a,b)=>(a.orden||999999)-(b.orden||999999))],wait:['waiting',s.waiting],history:['movements',s.movements.slice().reverse()],audit:['audit',s.audit.slice().reverse()]};
- let keys=admin?({people:['people'],codes:['codes'],sessions:['sessions'],test:['testJourneys'],draw:['entries','wait'],agenda:['reservations'],history:['history'],audit:['audit']}[tab]||[]):({home:['history'],history:['history'],waiting:['wait']}[tab]||[]);
- for(let field of ['users','journeys','entries','waiting','movements','audit','history'])s[field]=[];
- for(let key of keys){let [field,items]=specs[key],q=String(fs[key]||'').trim().toLowerCase().slice(0,150);let filtered=items.filter(x=>!q||Object.values(x).concat(names[x.usuario]||'',names[x.actor]||'').join(' ').toLowerCase().includes(q));let total=filtered.length,n=Math.max(1,Math.ceil(total/12)),i=Math.max(0,Math.min(n-1,Math.floor(Number(ps[key])||0)));s.pageInfo[key]={total,n,i};s[field]=filtered.slice(i*12,i*12+12);if(['history','audit','testJourneys'].includes(key))s[field].reverse();}
+ const tabs=admin?{main:[],people:['people'],codes:['codes'],sessions:['sessions'],test:s.testMode?['testJourneys']:[],draw:['entries','wait'],agenda:['reservations'],history:['history'],audit:['audit'],import:[]}:{home:['history'],history:['history'],waiting:['wait'],agenda:[],password:[]};
+ const fields=['users','journeys','entries','waiting','movements','audit','history'],computed={};
+ function getPage(key){
+   if(computed[key])return computed[key];
+   let [field,items]=specs[key],q=String(fs[key]||'').trim().toLowerCase().slice(0,150);
+   let filtered=items.filter(x=>!q||Object.values(x).concat(names[x.usuario]||'',names[x.actor]||'').join(' ').toLowerCase().includes(q));
+   let total=filtered.length,n=Math.max(1,Math.ceil(total/12)),i=Math.max(0,Math.min(n-1,Math.floor(Number(ps[key])||0))),rows=filtered.slice(i*12,i*12+12);
+   if(['history','audit','testJourneys'].includes(key))rows.reverse();
+   return computed[key]={field,rows,meta:{total,n,i}};
+ }
+ s.tabPages={};
+ for(let [name,keys] of Object.entries(tabs)){
+   let data={pageInfo:{}};
+   for(let key of keys){let p=getPage(key);data[p.field]=p.rows;data.pageInfo[key]=p.meta;}
+   s.tabPages[name]=data;
+ }
+ for(let field of fields)s[field]=[];
+ Object.assign(s,s.tabPages[tab]||s.tabPages[admin?'main':'home']);
  return s;
 }
